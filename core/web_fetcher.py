@@ -78,7 +78,7 @@ async def fetch_webpage_html(url: str) -> str:
         async with httpx.AsyncClient(
             timeout=10.0,
             follow_redirects=True,
-            verify=False,
+            verify=True,
             headers={"User-Agent": "ADAAccessibilityChecker/1.0 (+https://adacheck.deltadizzy.org)"},
         ) as client:
             response = await client.get(sanitized_url)

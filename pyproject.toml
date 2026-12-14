@@ -7,7 +7,7 @@ requires-python = ">=3.13"
 dependencies = [
     "fastapi>=0.115.0",
     "pymupdf==1.28.2",
-    "pypdf==6.21.0",
+    "pypdf>=6.21.4",
     "cryptography>=3.1.0",
     "python-multipart>=0.0.12",
     "uvicorn>=0.32.0",

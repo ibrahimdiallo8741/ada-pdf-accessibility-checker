@@ -13,6 +13,7 @@ from core.checks import (
     check_language,
     check_page_images,
     check_page_text,
+    check_pdf_focus_order,
     check_pdf_form_fields,
     check_pdf_outlines,
     check_structure,
@@ -119,6 +120,16 @@ def screen_pdf(
         form_findings = check_pdf_form_fields(root_obj, finding_id=f"F{finding_counter:03d}")
         for ff in form_findings:
             findings.append(ff)
+            finding_counter += 1
+
+        # Page tab focus order check (WCAG 2.4.3)
+        focus_finding = check_pdf_focus_order(
+            doc_mu,
+            has_struct_tree=bool(root_obj and "/StructTreeRoot" in root_obj),
+            finding_id=f"F{finding_counter:03d}",
+        )
+        if focus_finding:
+            findings.append(focus_finding)
             finding_counter += 1
 
         # 4. Per-page text and image checks

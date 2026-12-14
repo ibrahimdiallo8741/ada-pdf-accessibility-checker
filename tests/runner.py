@@ -31,6 +31,8 @@ from tests.test_phase5_milestones import (
     test_p52_web_table_integrity,
     test_p53_web_contrast_failing,
     test_p53_web_contrast_passing,
+    test_pdf_focus_order_tabs,
+    test_static_wcag_additional_web_criteria,
 )
 from tests.test_roadmap_sections import (
     test_api_contract_and_statuses,
@@ -403,6 +405,13 @@ def run_automated_suite(fixtures_path: Path | None = None) -> TestSuiteSummary:
 
     p_m8_fall, d_m8_fall = test_m8_offline_resilience_fallback()
     record_test("AI Heuristics: Offline Resilience & Graceful Fallback", p_m8_fall, d_m8_fall, "REQ-06, REQ-14")
+
+    # Additional Static WCAG Criteria (1.3.5, 2.4.3, 2.4.4, 2.5.3, 3.1.2, 3.3.2)
+    p_st_web, d_st_web = test_static_wcag_additional_web_criteria()
+    record_test("Static WCAG: Web 1.3.5, 2.4.3, 2.4.4, 2.5.3, 3.1.2, 3.3.2", p_st_web, d_st_web, "REQ-04, REQ-05")
+
+    p_st_pdf, d_st_pdf = test_pdf_focus_order_tabs()
+    record_test("Static WCAG: PDF Page Tab Focus Order (/Tabs /S)", p_st_pdf, d_st_pdf, "REQ-04, REQ-05")
 
     # Dynamic Test: Screen any extra team-supplied PDFs in fixtures directory
     standard_fixtures = {"fixture_accessible.pdf", "fixture_scanned.pdf", "fixture_images.pdf"}

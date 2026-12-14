@@ -234,3 +234,58 @@ def check_pdf_form_fields(root_object: Any, finding_id: str = "F005") -> list[Fi
 
     return findings
 
+
+def check_pdf_focus_order(
+    reader_or_doc: Any,
+    has_struct_tree: bool,
+    finding_id: str = "F006",
+) -> Finding | None:
+    """WCAG 2.4.3 Focus Order (Level A): Checks tagged PDF pages for /Tabs /S (Structure tab order)."""
+    if not has_struct_tree:
+        return None
+    try:
+        tabs_values: list[str] = []
+        # Fast C-memory path for pymupdf.Document (avoids pypdf flattening 250+ PageObjects)
+        if hasattr(reader_or_doc, "xref_get_key") and hasattr(reader_or_doc, "__len__"):
+            total_p = len(reader_or_doc)
+            if total_p == 0:
+                return None
+            for i in range(min(total_p, 10)):
+                _, val = reader_or_doc.xref_get_key(reader_or_doc[i].xref, "Tabs")
+                tabs_values.append(str(val))
+        else:
+            pages = getattr(reader_or_doc, "pages", [])
+            if not pages:
+                return None
+            for p in pages[:10]:
+                tabs = p.get("/Tabs") if hasattr(p, "get") else None
+                tabs_values.append(str(tabs))
+
+        if not tabs_values:
+            return None
+
+        missing_tabs = sum(1 for v in tabs_values if v != "/S")
+        if missing_tabs == 0:
+            return Finding(
+                finding_id=finding_id,
+                input_location="Document Pages /Tabs",
+                issue_description=f"All {len(tabs_values)} sampled tagged page(s) specify structure tab order (/Tabs /S).",
+                WCAG_criterion="2.4.3 Focus Order (Level A)",
+                analysis_method="Deterministic",
+                status="Pass",
+                remediation_guidance=None,
+                additional_details="Interactive focus follows the PDF structure tree sequence.",
+            )
+        return Finding(
+            finding_id=finding_id,
+            input_location="Document Pages /Tabs",
+            issue_description=f"{missing_tabs} of {len(tabs_values)} sampled tagged page(s) do not specify structure tab order (/Tabs /S).",
+            WCAG_criterion="2.4.3 Focus Order (Level A)",
+            analysis_method="Deterministic",
+            status="Needs Human Review",
+            remediation_guidance="Set Page Properties -> Tab Order -> 'Use Document Structure' (/Tabs /S) in Adobe Acrobat or your PDF authoring tool.",
+            additional_details="Without /Tabs /S, keyboard tab navigation may diverge from semantic reading order.",
+        )
+    except Exception:
+        return None
+

@@ -538,5 +538,77 @@ def test_p53_web_contrast_failing() -> tuple[bool, str]:
     return True, f"Web contrast failing validated: {c_finding.issue_description}"
 
 
+def test_static_wcag_additional_web_criteria() -> tuple[bool, str]:
+    """Asserts WCAG 1.3.5, 2.4.3, 2.4.4, 2.5.3, 3.1.2, and 3.3.2 static web checks."""
+    from core.web_checker import screen_html
+
+    bad_html = """<!DOCTYPE html>
+<html lang="en">
+<head><title>Form & Link Test</title></head>
+<body>
+  <main>
+    <p><span lang="">Hola</span></p>
+    <a href="/info">click here</a>
+    <button aria-label="Close">Submit</button>
+    <input type="email" id="user_email" required>
+    <input type="text" tabindex="2" aria-label="Search">
+  </main>
+</body>
+</html>"""
+    res_bad = screen_html(bad_html, url="https://static-bad.example.gov")
+    criteria_bad = {f.WCAG_criterion: f.status for f in res_bad.findings}
+    expected_bad = [
+        ("1.3.5 Identify Input Purpose (Level AA)", "Needs Human Review"),
+        ("2.4.3 Focus Order (Level A)", "Issue"),
+        ("2.4.4 Link Purpose (In Context) (Level A)", "Needs Human Review"),
+        ("2.5.3 Label in Name (Level A)", "Issue"),
+        ("3.1.2 Language of Parts (Level AA)", "Issue"),
+        ("3.3.2 Labels or Instructions (Level A)", "Issue"),
+    ]
+    for crit, exp_status in expected_bad:
+        if criteria_bad.get(crit) != exp_status:
+            return False, f"Expected {crit} -> '{exp_status}', got '{criteria_bad.get(crit)}'"
+
+    good_html = """<!DOCTYPE html>
+<html lang="en">
+<head><title>Accessible Form & Link Test</title></head>
+<body>
+  <main>
+    <p><span lang="es">Hola</span></p>
+    <a href="/info">View accessibility guide</a>
+    <button aria-label="Submit form">Submit</button>
+    <label for="user_email">Email</label>
+    <input type="email" id="user_email" autocomplete="email" required>
+  </main>
+</body>
+</html>"""
+    res_good = screen_html(good_html, url="https://static-good.example.gov")
+    criteria_good = {f.WCAG_criterion: f.status for f in res_good.findings}
+    for crit, _ in expected_bad:
+        if criteria_good.get(crit) != "Pass":
+            return False, f"Expected passing {crit} -> 'Pass', got '{criteria_good.get(crit)}'"
+
+    return True, "All 6 static web WCAG criteria (1.3.5, 2.4.3, 2.4.4, 2.5.3, 3.1.2, 3.3.2) verified."
+
+
+def test_pdf_focus_order_tabs() -> tuple[bool, str]:
+    """Asserts WCAG 2.4.3 /Tabs /S check on tagged PDF pages."""
+    from core.checks import check_pdf_focus_order
+
+    class _MockReader:
+        def __init__(self, pages):
+            self.pages = pages
+
+    f_pass = check_pdf_focus_order(_MockReader([{"/Tabs": "/S"}]), has_struct_tree=True)
+    if not f_pass or f_pass.status != "Pass":
+        return False, f"Expected Pass for /Tabs /S, got {f_pass}"
+
+    f_rev = check_pdf_focus_order(_MockReader([{"/Tabs": "/R"}]), has_struct_tree=True)
+    if not f_rev or f_rev.status != "Needs Human Review":
+        return False, f"Expected Needs Human Review for missing /Tabs /S, got {f_rev}"
+
+    return True, "PDF focus order (/Tabs /S) validated cleanly."
+
+
 
 

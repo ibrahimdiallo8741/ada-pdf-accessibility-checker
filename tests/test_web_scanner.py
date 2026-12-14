@@ -53,8 +53,8 @@ INACCESSIBLE_HTML = """<!DOCTYPE html>
 def test_web_accessible_fixture() -> tuple[bool, str]:
     """Evaluates fully accessible synthetic HTML fixture against all 6 WCAG web rules."""
     res = screen_html(ACCESSIBLE_HTML, url="https://example.gov")
-    if res.summary.checks != 6:
-        return False, f"Expected 6 checks, got {res.summary.checks}"
+    if res.summary.checks < 6:
+        return False, f"Expected at least 6 checks, got {res.summary.checks}"
     if res.summary.issues != 0:
         return False, f"Expected 0 issues on accessible HTML, got {res.summary.issues}"
     if res.summary.passed < 5:

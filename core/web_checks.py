@@ -506,3 +506,219 @@ def check_web_contrast(
     )
 
 
+_PERSONAL_INPUT_HINTS = (
+    "email", "e-mail", "tel", "phone", "password", "name", "fname", "lname",
+    "address", "street", "city", "state", "zip", "postal", "country", "username",
+)
+
+
+def check_web_input_purpose(controls: list[dict[str, Any]], finding_id: str = "W010") -> Finding | None:
+    """WCAG 1.3.5 Identify Input Purpose (Level AA): Evaluates autocomplete attributes on personal-data inputs."""
+    personal_controls = []
+    missing_ac = []
+    for c in controls:
+        ctype = (c.get("type") or "").lower()
+        cname = (c.get("name") or "").lower()
+        cid = (c.get("id") or "").lower()
+        if ctype in ("email", "tel", "password") or any(h in cname or h in cid for h in _PERSONAL_INPUT_HINTS):
+            personal_controls.append(c)
+            if not (c.get("autocomplete") or "").strip():
+                missing_ac.append(c.get("id") or c.get("name") or ctype or "input")
+
+    if not personal_controls:
+        return None
+
+    if missing_ac:
+        return Finding(
+            finding_id=finding_id,
+            input_location="HTML <form> inputs",
+            issue_description=f"{len(missing_ac)} of {len(personal_controls)} personal-data input(s) lack an autocomplete attribute.",
+            WCAG_criterion="1.3.5 Identify Input Purpose (Level AA)",
+            analysis_method="Deterministic",
+            status="Needs Human Review",
+            remediation_guidance="Add standard HTML autocomplete tokens (e.g., autocomplete='email', 'name', 'tel') on inputs collecting user information.",
+            additional_details=f"Inputs without autocomplete: {', '.join(missing_ac[:5])}",
+        )
+
+    return Finding(
+        finding_id=finding_id,
+        input_location="HTML <form> inputs",
+        issue_description=f"All {len(personal_controls)} personal-data input(s) specify autocomplete attributes.",
+        WCAG_criterion="1.3.5 Identify Input Purpose (Level AA)",
+        analysis_method="Deterministic",
+        status="Pass",
+        remediation_guidance=None,
+        additional_details=f"Verified {len(personal_controls)} personal-data input(s) with autocomplete.",
+    )
+
+
+def check_web_focus_order(positive_tabindex_count: int, finding_id: str = "W011") -> Finding:
+    """WCAG 2.4.3 Focus Order (Level A): Flags positive tabindex (> 0) overrides that disrupt natural DOM order."""
+    if positive_tabindex_count > 0:
+        return Finding(
+            finding_id=finding_id,
+            input_location="HTML <body> tabindex",
+            issue_description=f"Detected {positive_tabindex_count} element(s) using positive tabindex (> 0), which disrupts logical keyboard focus order.",
+            WCAG_criterion="2.4.3 Focus Order (Level A)",
+            analysis_method="Deterministic",
+            status="Issue",
+            remediation_guidance="Remove positive tabindex values and rely on natural DOM source order (use tabindex='0' or '-1' only when necessary).",
+            additional_details="Positive tabindex forces an unnatural jump sequence for keyboard and screen-reader users.",
+        )
+
+    return Finding(
+        finding_id=finding_id,
+        input_location="HTML <body> tabindex",
+        issue_description="No positive tabindex (> 0) overrides detected; natural DOM focus order is preserved.",
+        WCAG_criterion="2.4.3 Focus Order (Level A)",
+        analysis_method="Deterministic",
+        status="Pass",
+        remediation_guidance=None,
+        additional_details="Verified absence of positive tabindex anti-patterns.",
+    )
+
+
+_GENERIC_LINK_TEXTS = {
+    "click here", "here", "read more", "learn more", "more", "link", "details", "info", "this",
+}
+
+
+def check_web_link_purpose(links: list[dict[str, str]], finding_id: str = "W012") -> Finding | None:
+    """WCAG 2.4.4 Link Purpose (In Context) (Level A): Flags generic/ambiguous anchor text lacking aria-label."""
+    if not links:
+        return None
+
+    ambiguous: list[str] = []
+    for lnk in links:
+        text = " ".join((lnk.get("text") or "").split()).lower()
+        aria = (lnk.get("aria_label") or "").strip()
+        title = (lnk.get("title") or "").strip()
+        if text in _GENERIC_LINK_TEXTS and not aria and not title:
+            ambiguous.append(text)
+
+    if ambiguous:
+        return Finding(
+            finding_id=finding_id,
+            input_location="HTML <a> links",
+            issue_description=f"Found {len(ambiguous)} of {len(links)} link(s) with generic text ({', '.join(ambiguous[:3])}) and no aria-label/title.",
+            WCAG_criterion="2.4.4 Link Purpose (In Context) (Level A)",
+            analysis_method="Deterministic",
+            status="Needs Human Review",
+            remediation_guidance="Replace generic link text like 'click here' or 'read more' with descriptive destination text, or add an explicit aria-label.",
+            additional_details="Screen-reader users navigating by links list hear generic labels without surrounding sentence context.",
+        )
+
+    return Finding(
+        finding_id=finding_id,
+        input_location="HTML <a> links",
+        issue_description=f"All {len(links)} link(s) have non-generic link text or descriptive aria-label/title.",
+        WCAG_criterion="2.4.4 Link Purpose (In Context) (Level A)",
+        analysis_method="Deterministic",
+        status="Pass",
+        remediation_guidance=None,
+        additional_details=f"Evaluated {len(links)} anchor element(s).",
+    )
+
+
+def check_web_label_in_name(elements: list[dict[str, str]], finding_id: str = "W013") -> Finding | None:
+    """WCAG 2.5.3 Label in Name (Level A): Verifies visible text is contained within explicit aria-label."""
+    both = [e for e in elements if (e.get("visible_text") or "").strip() and (e.get("aria_label") or "").strip()]
+    if not both:
+        return None
+
+    mismatched: list[str] = []
+    for el in both:
+        vis = " ".join(el["visible_text"].split()).lower()
+        aria = " ".join(el["aria_label"].split()).lower()
+        if vis not in aria:
+            mismatched.append(f"'{el['visible_text'].strip()}' not in aria-label '{el['aria_label'].strip()}'")
+
+    if mismatched:
+        return Finding(
+            finding_id=finding_id,
+            input_location="HTML interactive controls",
+            issue_description=f"{len(mismatched)} of {len(both)} control(s) have an aria-label that omits the visible label text.",
+            WCAG_criterion="2.5.3 Label in Name (Level A)",
+            analysis_method="Deterministic",
+            status="Issue",
+            remediation_guidance="Ensure each control's aria-label begins with or contains its exact visible text label for voice-control compatibility.",
+            additional_details="; ".join(mismatched[:3]),
+        )
+
+    return Finding(
+        finding_id=finding_id,
+        input_location="HTML interactive controls",
+        issue_description=f"All {len(both)} control(s) with aria-label contain their visible label text.",
+        WCAG_criterion="2.5.3 Label in Name (Level A)",
+        analysis_method="Deterministic",
+        status="Pass",
+        remediation_guidance=None,
+        additional_details=f"Evaluated {len(both)} control(s) with both visible text and aria-label.",
+    )
+
+
+def check_web_lang_parts(lang_parts: list[str], finding_id: str = "W014") -> Finding | None:
+    """WCAG 3.1.2 Language of Parts (Level AA): Validates nested element lang attributes when present."""
+    if not lang_parts:
+        return None
+
+    empty_count = sum(1 for val in lang_parts if not val.strip())
+    if empty_count > 0:
+        return Finding(
+            finding_id=finding_id,
+            input_location="HTML nested [lang]",
+            issue_description=f"Found {empty_count} nested element(s) with an empty lang='' attribute.",
+            WCAG_criterion="3.1.2 Language of Parts (Level AA)",
+            analysis_method="Deterministic",
+            status="Issue",
+            remediation_guidance="Provide a valid BCP 47 language tag (e.g., lang='es' or lang='fr') on nested foreign-language elements.",
+            additional_details=f"Inspected {len(lang_parts)} nested element(s) carrying a lang attribute.",
+        )
+
+    return Finding(
+        finding_id=finding_id,
+        input_location="HTML nested [lang]",
+        issue_description=f"All {len(lang_parts)} nested language-part attribute(s) specify valid non-empty tags.",
+        WCAG_criterion="3.1.2 Language of Parts (Level AA)",
+        analysis_method="Deterministic",
+        status="Pass",
+        remediation_guidance=None,
+        additional_details=f"Detected nested lang tags: {', '.join(sorted(set(lang_parts))[:5])}",
+    )
+
+
+def check_web_input_instructions(controls: list[dict[str, Any]], finding_id: str = "W015") -> Finding | None:
+    """WCAG 3.3.2 Labels or Instructions (Level A): Checks required/constrained inputs for labels or instructions."""
+    constrained = [c for c in controls if c.get("required") or c.get("has_pattern")]
+    if not constrained:
+        return None
+
+    missing_instr = [
+        c.get("id") or c.get("name") or c.get("type") or "input"
+        for c in constrained
+        if not c.get("has_label") and not c.get("has_instruction")
+    ]
+    if missing_instr:
+        return Finding(
+            finding_id=finding_id,
+            input_location="HTML <form> required/pattern inputs",
+            issue_description=f"{len(missing_instr)} of {len(constrained)} required or pattern-constrained input(s) lack labels or format instructions.",
+            WCAG_criterion="3.3.2 Labels or Instructions (Level A)",
+            analysis_method="Deterministic",
+            status="Issue",
+            remediation_guidance="Provide a visible <label>, aria-describedby instruction, or title explaining required/format constraints.",
+            additional_details=f"Missing instructions on: {', '.join(missing_instr[:5])}",
+        )
+
+    return Finding(
+        finding_id=finding_id,
+        input_location="HTML <form> required/pattern inputs",
+        issue_description=f"All {len(constrained)} required or pattern-constrained input(s) provide labels or instructions.",
+        WCAG_criterion="3.3.2 Labels or Instructions (Level A)",
+        analysis_method="Deterministic",
+        status="Pass",
+        remediation_guidance=None,
+        additional_details=f"Verified {len(constrained)} constrained form control(s).",
+    )
+
+

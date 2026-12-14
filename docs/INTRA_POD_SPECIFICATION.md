@@ -68,11 +68,10 @@ Base URLs must be distinguishable by subpath:
 
 ### 2.1 Current Scope
 
-1. **Target Medium & Size**:
-   - Digital PDF documents (ISO 32000-1) up to 25 MB in size.
-   - Files exceeding 25 MB are rejected with `413 Payload Too Large`.
-   - Empty files (0 bytes) are rejected with `400 Bad Request`.
-   - Non-PDF files are rejected with `415 Unsupported Media Type`.
+1. **Target Media & Size**:
+   - Digital PDF documents (ISO 32000-1) up to 25 MB in size (`POST /api/scans/pdf`).
+   - Public HTTP/HTTPS webpages up to 10 MB HTML payload (`POST /api/scans/web`, Milestone 5).
+   - Files exceeding 25 MB are rejected with `413 Payload Too Large`; empty files (0 bytes) with `400 Bad Request`; non-PDF files with `415 Unsupported Media Type`; invalid/SSRF URLs with `400 Bad Request`.
 2. **Zero-Disk In-Memory Processing**:
    - All uploaded documents stream exclusively through memory buffers (`io.BytesIO`).
    - Files are never written to disk, `/tmp`, or cloud storage.
@@ -100,16 +99,16 @@ Base URLs must be distinguishable by subpath:
 
 1. **Preliminary screener only**:
    - The tool performs preliminary automated heuristic screening. Passing automated checks does not certify legal compliance with ADA Title II, Section 508, or WCAG 2.1 Level AA.
-2. **Webpage Scanning Not Yet Supported**:
-   - Webpage scanning (`POST /api/scans/web`) is descoped from the active prototype and returns `422 Unprocessable Entity`.
+2. **Webpage Scanning Scope (Static HTML Only)**:
+   - Webpage scanning (`POST /api/scans/web`) is active via a pure-Python streaming HTML parser (`core/web_checker.py`). Client-side JavaScript SPAs and external/computed CSS stylesheets are not executed (inline `style="..."` contrast is evaluated).
 3. **Structure Tree Root vs. Semantic Tag Quality (WCAG 1.3.1)**:
    - Validating `/StructTreeRoot` presence proves a structure dictionary exists; it does not prove correct semantic tag usage (`<h1>`–`<h6>`, `<table>`, `<l>`, `<th>` vs `<td>`) or logical reading order.
 4. **Image Resource Count vs. Alternative Text Quality (WCAG 1.1.1)**:
    - Discovering raster image resources flags images for inspection; it does not inspect whether `/Alt` attributes exist on structure elements or whether descriptions are contextually accurate.
 5. **Extractable Character Streams vs. Assistive Usability (WCAG 1.4.5)**:
    - Confirming digital text presence does not evaluate screen reader reading order, pronunciation correctness, or table navigation.
-6. **AI Heuristics Deferred**:
-   - Multimodal and LLM-assisted accessibility heuristics (e.g. contextual image description evaluation, reading order coherence) are deferred. All active checks are deterministic.
+6. **Advisory AI Heuristics**:
+   - Milestone 8 (`core/ai_evaluator.py`) provides optional contextual heuristics (`gemini-3.5-flash-lite` REST with deterministic local regex fallback) for WCAG 1.3.3, 1.4.1, and 2.4.2; all AI findings are strictly advisory (`Needs Human Review`).
 7. **Session Concurrency**:
    - Cross-team testing operations are executed sequentially to avoid resource contention across single-worker peer hosting deployments.
 8. **In-Memory Retention TTL**:

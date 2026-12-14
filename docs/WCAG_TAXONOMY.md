@@ -8,9 +8,9 @@
 
 | Status Category | Count | Definition |
 |---|:---:|---|
-| **Implemented** | 12 | Fully operational rule-based & AI heuristic checks across PDF and Web screening engines. |
-| **Planned (Deterministic)** | 10 | Programmatic and structural heuristics assigned to future production roadmap milestones. |
-| **AI-Assisted Candidate** | 5 | Complex multimodal heuristics designated for future cloud AI / computer vision models. |
+| **Implemented** | 18 | Fully operational rule-based & AI heuristic checks across PDF and Web screening engines. |
+| **Planned (Deterministic)** | 6 | Programmatic and structural heuristics assigned to future production roadmap milestones (JS/SPA/live DOM). |
+| **AI-Assisted Candidate** | 3 | Complex multimodal heuristics designated for future cloud AI / computer vision models. |
 | **Unassigned in Scope** | 5 | Deterministic checks within project domain (PDF or web documents), not yet assigned to an active milestone. |
 | **Explicitly Out of Scope** | 8 | Strictly out of scope: requires live transactional backends, full site-wide multi-page architectures, or format-incompatible rendering engines. |
 | **Not Applicable** | 10 | Media formats (prerecorded audio/video, live broadcasts, hardware motion sensors) absent from static PDFs or target pages. |
@@ -41,7 +41,7 @@
 | **1.3.2 Meaningful Sequence** | A | **Planned (Deterministic)** | Milestone 6 | Deterministically analyzes whether structural element `/K` sequence conforms to logical reading order across columns. |
 | **1.3.3 Sensory Characteristics** | A | **AI-Assisted Candidate** | Milestone 8 (AI Heuristic) | Evaluating whether instructions rely solely on sensory visual cues ("click the green round button on the right") cannot be settled programmatically; designated for natural language AI assessment. |
 | **1.3.4 Orientation** | AA | **Unassigned in Scope** | PDF / Web Candidate | Deterministically inspectable via PDF viewer rotation preferences or CSS `@media (orientation)` rules. |
-| **1.3.5 Identify Input Purpose** | AA | **Planned (Deterministic)** | Milestone 5 | Deterministically checks HTML `autocomplete` attributes on common form inputs and PDF interactive form field flags. |
+| **1.3.5 Identify Input Purpose** | AA | **Implemented** | Milestone 5 / Phase 6 (`check_web_input_purpose`) | Deterministically checks HTML `autocomplete` attributes on personal-data form inputs (`email`, `tel`, `password`, `name`, `address`, etc.). |
 
 ### Guideline 1.4: Distinguishable
 | Criterion | Level | Status | Target / Milestone | Evaluation Strategy & Scope Rationale |
@@ -83,8 +83,8 @@
 |---|---|---|---|---|
 | **2.4.1 Bypass Blocks** | A | **Planned (Deterministic)** | Milestone 5 | Deterministically validates skip-navigation links in web pages; in PDFs, verifies bookmark catalog dictionaries (`/Outlines`). |
 | **2.4.2 Page Titled** | A | **Implemented** / **AI-Assisted Candidate** | Implemented (`check_title`) & Milestone 8 (AI Heuristic) | Deterministic check validates title metadata existence (`check_title`). Assessing whether the title is meaningful and descriptive given document contents is an AI language model task. |
-| **2.4.3 Focus Order** | A | **Planned (Deterministic)** | Milestone 6 | Deterministically verifies PDF catalog `/Tabs` key (`/S` for structure order) and HTML DOM sequence. |
-| **2.4.4 Link Purpose (In Context)** | A | **AI-Assisted Candidate** | Milestone 8 (AI Heuristic) | Flagging ambiguous link text (e.g. "click here") can be done via regex, but evaluating whether surrounding sentence/paragraph context makes the destination meaningful requires AI semantic analysis. |
+| **2.4.3 Focus Order** | A | **Implemented** | Phase 6 (`check_web_focus_order`, `check_pdf_focus_order`) | Deterministically checks PDF page `/Tabs /S` structure order and flags positive `tabindex > 0` anti-patterns in HTML. |
+| **2.4.4 Link Purpose (In Context)** | A | **Implemented** / **AI-Assisted Candidate** | Phase 6 (`check_web_link_purpose`) | Flags generic anchor text (`click here`, `read more`, etc.) lacking `aria-label`/`title`; deep contextual evaluation remains an AI candidate. |
 | **2.4.5 Multiple Ways** | AA | **Explicitly Out of Scope** | Out of Scope | Single-document/page screener cannot evaluate site-wide navigation architectures (sitemaps vs search engines across a full domain). |
 | **2.4.6 Headings and Labels** | AA | **Planned** / **AI-Assisted Candidate** | Milestone 6 & Milestone 8 (AI Heuristic) | Milestone 6 deterministically verifies tag structure and existence. Evaluating whether heading and label phrasing is *descriptive* and *clear* requires AI semantic language assessment. |
 | **2.4.7 Focus Visible** | AA | **Planned (Deterministic)** | Milestone 5 | Programmatically inspects CSS `outline` / `box-shadow` rules to ensure focus indicators are not disabled (`outline: none`). |
@@ -94,7 +94,7 @@
 |---|---|---|---|---|
 | **2.5.1 Pointer Gestures** | A | **Planned (Deterministic)** | Milestone 5 | Programmatically flags multipoint or path-based gesture requirements in web application scripts. |
 | **2.5.2 Pointer Cancellation** | A | **Explicitly Out of Scope** | Out of Scope | Verifying that mouse/touch down-events do not trigger irreversible actions requires dynamic event execution and runtime simulation. |
-| **2.5.3 Label in Name** | A | **Planned (Deterministic)** | Milestone 5 | Deterministically checks that accessible name (`aria-label`) contains visible label text in interactive controls. |
+| **2.5.3 Label in Name** | A | **Implemented** | Phase 6 (`check_web_label_in_name`) | Deterministically checks that `aria-label` contains visible button/link/label text in interactive HTML controls. |
 | **2.5.4 Motion Actuation** | A | **Not Applicable** | N/A | Accelerometer and device tilt triggers are not utilized in static documents or target pages. |
 
 ---
@@ -105,7 +105,7 @@
 | Criterion | Level | Status | Target / Milestone | Evaluation Strategy & Scope Rationale |
 |---|---|---|---|---|
 | **3.1.1 Language of Page** | A | **Implemented** / **Planned** | Implemented (`check_language`) & Milestone 5 | Deterministically evaluates PDF catalog `/Lang` dictionary; Milestone 5 evaluates `<html lang="...">` on web pages. |
-| **3.1.2 Language of Parts** | AA | **Unassigned in Scope** | PDF / Web Candidate | Deterministically inspects inline structure span `/Lang` tags in PDF structure trees or nested HTML `lang` attributes. |
+| **3.1.2 Language of Parts** | AA | **Implemented** | Phase 6 (`check_web_lang_parts`) | Deterministically validates nested HTML `lang` attributes when present. |
 
 ### Guideline 3.2: Predictable
 | Criterion | Level | Status | Target / Milestone | Evaluation Strategy & Scope Rationale |
@@ -119,7 +119,7 @@
 | Criterion | Level | Status | Target / Milestone | Evaluation Strategy & Scope Rationale |
 |---|---|---|---|---|
 | **3.3.1 Error Identification** | A | **Explicitly Out of Scope** | Out of Scope | Requires submitting invalid form data dynamically to observe assistive error messaging from a live server. |
-| **3.3.2 Labels or Instructions** | A | **Planned (Deterministic)** | Milestone 5 & Unassigned | Programmatically inspects `<label>` associations in HTML forms and `/TU` tooltip strings in PDF interactive forms. |
+| **3.3.2 Labels or Instructions** | A | **Implemented** | Phase 6 (`check_web_input_instructions`) | Deterministically inspects required/pattern HTML inputs for labels, `placeholder`, `title`, or `aria-describedby` instructions. |
 | **3.3.3 Error Suggestion** | AA | **AI-Assisted Candidate** | Milestone 8 (AI Heuristic) | Evaluating whether automated error messages offer constructive, context-aware suggestions for correction requires semantic AI reasoning. |
 | **3.3.4 Error Prevention (Legal, Financial, Data)** | AA | **Explicitly Out of Scope** | Out of Scope | Requires domain-specific business logic awareness to detect financial or legal transaction commitments. |
 
@@ -131,5 +131,5 @@
 | Criterion | Level | Status | Target / Milestone | Evaluation Strategy & Scope Rationale |
 |---|---|---|---|---|
 | **4.1.1 Parsing** | A | **Planned (Deterministic)** | Milestone 5 | Deterministically validates HTML markup syntax (duplicate attributes, proper nesting, unique IDs). *(Obsoleted in WCAG 2.2, retained in 2.1)*. |
-| **4.1.2 Name, Role, Value** | A | **Planned (Deterministic)** | Milestone 5 & Milestone 6 | Deterministically verifies accessible names, ARIA roles, and state values for custom HTML widgets and PDF interactive form controls. |
+| **4.1.2 Name, Role, Value** | A | **Implemented** | Milestone 5 & 6 (`check_web_form_labels`, `check_pdf_form_fields`) | Deterministically verifies accessible names/labels (`<label>`, `aria-label`, `/TU` tooltips) for HTML and PDF form controls. |
 | **4.1.3 Status Messages** | AA | **Planned (Deterministic)** | Milestone 5 | Programmatically checks for `role="status"`, `role="alert"`, or `aria-live` regions for asynchronous updates in web scanning. |

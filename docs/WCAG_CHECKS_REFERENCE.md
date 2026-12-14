@@ -217,4 +217,11 @@
 | `WEB_HEAD_001` | **1.3.1** Info and Relationships (Level A) | `Issue` | No `<h1>` or skipped heading levels | Structure page content with a single primary `<h1>` and avoid skipping heading levels (e.g. nest `<h2>` before `<h3>`). |
 | `WEB_FORM_001` | **1.3.1** & **4.1.2** (Level A) | `Issue` | Form control lacks programmatic label | Provide programmatic labels for all form controls using `<label for="id">`, `aria-label`, or `aria-labelledby`. |
 | `WEB_SKIP_001` | **2.4.1** Bypass Blocks (Level A) | `Needs Human Review` | Lacks `<main>` landmark and skip link | Provide a skip-to-content link at the beginning of the body or declare a semantic `<main>` landmark region. |
+| `WEB_INPUT_001` | **1.3.5** Identify Input Purpose (Level AA) | `Needs Human Review` | Personal-data input lacks `autocomplete` | Add standard HTML `autocomplete` tokens (e.g. `autocomplete='email'`, `'name'`, `'tel'`) on inputs collecting user information. |
+| `WEB_FOCUS_001` | **2.4.3** Focus Order (Level A) | `Issue` | Positive `tabindex > 0` detected | Remove positive `tabindex` values and rely on natural DOM source order (use `tabindex='0'` or `'-1'` only when necessary). |
+| `PDF_FOCUS_001` | **2.4.3** Focus Order (Level A) | `Needs Human Review` | Tagged PDF page lacks `/Tabs /S` | Set Page Properties -> Tab Order -> 'Use Document Structure' (`/Tabs /S`) in Adobe Acrobat or your PDF authoring tool. |
+| `WEB_LINK_001` | **2.4.4** Link Purpose (Level A) | `Needs Human Review` | Generic anchor text without `aria-label` | Replace generic link text like `'click here'` or `'read more'` with descriptive destination text, or add an explicit `aria-label`. |
+| `WEB_NAME_001` | **2.5.3** Label in Name (Level A) | `Issue` | `aria-label` omits visible label text | Ensure each control's `aria-label` begins with or contains its exact visible text label for voice-control compatibility. |
+| `WEB_LANG_002` | **3.1.2** Language of Parts (Level AA) | `Issue` | Nested element has empty `lang=""` | Provide a valid BCP 47 language tag (e.g. `lang='es'`) on nested foreign-language elements. |
+| `WEB_INSTR_001` | **3.3.2** Labels or Instructions (Level A) | `Issue` | Required/pattern input lacks instructions | Provide a visible `<label>`, `aria-describedby` instruction, or `title` explaining required/format constraints. |
 

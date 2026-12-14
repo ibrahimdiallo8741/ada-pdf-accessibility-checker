@@ -31,7 +31,7 @@ ada-pdf-accessibility-checker/
 │       ├── style.css           # UI styling & accessibility themes
 │       └── app.js              # Client-side upload, URL scan, polling, & render logic
 ├── tests/                      # Automated Testing Subsystem
-│   ├── runner.py               # Acceptance test runner (47 assertions covering AC & REQ)
+│   ├── runner.py               # Acceptance test runner (49 assertions covering AC & REQ)
 │   ├── test_phase5_milestones.py# Milestone 6, 7, 8 and Parity unit & boundary tests
 │   ├── test_roadmap_sections.py# Edge-case, security, and concurrency test suites
 │   ├── test_cross_team.py      # Cross-team System and Tester ConOps test suite
@@ -190,8 +190,10 @@ The screening engine adheres to strict data minimization principles by design:
 2. **Ephemeral In-Memory Job Storage**:
    - Scan results and status metadata are stored in thread-safe memory dictionaries ([`web/storage.py`](../web/storage.py)).
    - Completed scan results are automatically pruned after a **1-hour TTL** (3600 seconds) to prevent memory accumulation.
-3. **No External Exfiltration**:
-   - Document contents are evaluated locally using deterministic Python libraries. No external cloud vision, third-party LLMs, or remote analytics receive user document contents.
+3. **Bounded AI Sampling & Offline Fallback**:
+   - Deterministic rule-based checks execute 100% locally.
+   - When `GEMINI_API_KEY` is configured for Milestone 8 advisory heuristics ([`core/ai_evaluator.py`](../core/ai_evaluator.py)), only the document title and a bounded text sample (up to 10 pages plus keyword-trigger pages) are sent over HTTPS to Google AI Studio (`gemini-3.5-flash-lite`); raw uploaded PDF bytes are never transmitted.
+   - When `GEMINI_API_KEY` is unset or offline, the engine falls back automatically to `_local_heuristic_analyzer` with zero external network calls.
 
 ---
 
@@ -240,7 +242,7 @@ flowchart LR
 
 ### 1. CI Workflow (Pull Requests & Branch Pushes)
 - **Environment**: Ubuntu Linux with Python 3.13 and `astral-sh/setup-uv`.
-- **Suite Gate**: Runs `uv run python -m tests.runner` requiring all 47 tests (AC-01..AC-18, M6..M8, Parity) to pass.
+- **Suite Gate**: Runs `uv run python -m tests.runner` requiring all 49 tests (AC-01..AC-18, M6..M8, Parity, Static WCAG) to pass.
 - **Interface Smoke**: Verifies CLI invocation (`pdf_checker.py`) and FastAPI ASGI initialization (`web.app:app`).
 - **Container Verification**: Executes `docker build -t ada-compliance-checker:ci .` to guarantee `requirements.txt` and `Dockerfile` remain in sync with runtime dependencies.
 
